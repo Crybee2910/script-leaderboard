@@ -1,0 +1,683 @@
+-- ===== WHISPER SEND POPUP =====
+function createWhisperSendPopup(targetPlayer)
+	if activePopupType and activePopupFrame then
+		activePopupFrame:Destroy()
+		if activeCloseBtn then activeCloseBtn:Destroy() end
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end
+
+	local popup = Instance.new("Frame")
+	popup.Size = UDim2.new(0,340,0,170)
+	popup.Position = UDim2.new(0.5,-170,0.5,-85)
+	popup.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	popup.BackgroundTransparency = 0.5
+	popup.ZIndex = 50
+	popup.Parent = ui.screenGui
+	activePopupType = "WhisperSend"
+	activePopupFrame = popup
+
+	local popupCorner = Instance.new("UICorner")
+	popupCorner.CornerRadius = UDim.new(0,8)
+	popupCorner.Parent = popup
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1,0,0,40)
+	titleLabel.Position = UDim2.new(0,0,0,0)
+	titleLabel.BackgroundTransparency = 0
+	titleLabel.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	titleLabel.Text = "Kirim Whisper ke "..(targetPlayer and targetPlayer.Name or "")
+	titleLabel.TextColor3 = Color3.fromRGB(255,255,255)
+	titleLabel.TextTransparency = 0
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 20
+	titleLabel.TextScaled = true
+	titleLabel.Parent = popup
+
+	local inputBox = Instance.new("TextBox")
+	inputBox.Size = UDim2.new(0.9,0,0,40)
+	inputBox.Position = UDim2.new(0.05,0,0,50)
+	inputBox.PlaceholderText = "Tulis pesan rahasia..."
+	inputBox.Text = ""
+	inputBox.BackgroundColor3 = Color3.fromRGB(40,40,40)
+	inputBox.TextColor3 = Color3.fromRGB(255,255,255)
+	inputBox.Font = Enum.Font.Gotham
+	inputBox.TextSize = 16
+	inputBox.TextScaled = true
+	inputBox.Parent = popup
+	local inputCorner = Instance.new("UICorner")
+	inputCorner.CornerRadius = UDim.new(1,0)
+	inputCorner.Parent = inputBox
+
+	local sendBtn = Instance.new("TextButton")
+	sendBtn.Text = "Kirim"
+	sendBtn.Size = UDim2.new(0.45,0,0,40)
+	sendBtn.Position = UDim2.new(0.05,0,1,-45)
+	sendBtn.BackgroundColor3 = Color3.fromRGB(0,150,0)
+	sendBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	sendBtn.TextTransparency = 0
+	sendBtn.Font = Enum.Font.GothamBold
+	sendBtn.TextSize = 16
+	sendBtn.TextScaled = true
+	sendBtn.Parent = popup
+	local sendCorner = Instance.new("UICorner")
+	sendCorner.CornerRadius = UDim.new(1,0)
+	sendCorner.Parent = sendBtn
+
+	local cancelBtn = Instance.new("TextButton")
+	cancelBtn.Text = "Batal"
+	cancelBtn.Size = UDim2.new(0.45,0,0,40)
+	cancelBtn.Position = UDim2.new(0.5,0,1,-45)
+	cancelBtn.BackgroundColor3 = Color3.fromRGB(150,0,0)
+	cancelBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	cancelBtn.TextTransparency = 0
+	cancelBtn.Font = Enum.Font.GothamBold
+	cancelBtn.TextSize = 16
+	cancelBtn.TextScaled = true
+	cancelBtn.Parent = popup
+	local cancelCorner = Instance.new("UICorner")
+	cancelCorner.CornerRadius = UDim.new(1,0)
+	cancelCorner.Parent = cancelBtn
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Text = "X"
+	closeBtn.Size = UDim2.new(0,36,0,36)
+	closeBtn.Position = UDim2.new(1,-40,0,4)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+	closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	closeBtn.TextTransparency = 0
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 20
+	closeBtn.TextScaled = true
+	closeBtn.Parent = popup
+	local closeCorner = Instance.new("UICorner")
+	closeCorner.CornerRadius = UDim.new(1,0)
+	closeCorner.Parent = closeBtn
+	activeCloseBtn = closeBtn
+
+	sendBtn.MouseButton1Click:Connect(function()
+		local msg = inputBox.Text
+		if msg and #msg > 0 and targetPlayer then
+			WhisperRequest:FireServer(targetPlayer, msg)
+			playSound("rbxassetid://17208361335")
+		end
+		popup:Destroy()
+		if activeCloseBtn then activeCloseBtn:Destroy() end
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end)
+	cancelBtn.MouseButton1Click:Connect(function()
+		popup:Destroy()
+		if activeCloseBtn then activeCloseBtn:Destroy() end
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end)
+	closeBtn.MouseButton1Click:Connect(function()
+		popup:Destroy()
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end)
+end
+
+-- ===== WHISPER RECEIVE POPUP =====
+WhisperReceive.OnClientEvent:Connect(function(senderUserId, message)
+	if activePopupType and activePopupFrame then
+		activePopupFrame:Destroy()
+		if activeCloseBtn then activeCloseBtn:Destroy() end
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end
+
+	local senderObj = getPlayerByUserId(senderUserId)
+	local senderName = senderObj and senderObj.Name or tostring(senderUserId)
+
+	-- calculate popup height based on message length
+	local baseHeight = 170
+	local baseMsgHeight = 60
+	local fontSize = 16
+	local msgLength = #message
+	local lines = math.ceil(msgLength / 35)
+	local msgHeight = math.max(baseMsgHeight, lines * fontSize * 1.2)
+	local popupHeight = 110 + msgHeight
+
+	local popup = Instance.new("Frame")
+	popup.Size = UDim2.new(0,340,0,popupHeight)
+	popup.Position = UDim2.new(0.5,-170,0.5,-popupHeight/2)
+	popup.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	popup.BackgroundTransparency = 0.5
+	popup.ZIndex = 50
+	popup.Parent = ui.screenGui
+	activePopupType = "WhisperReceive"
+	activePopupFrame = popup
+
+	local popupCorner = Instance.new("UICorner")
+	popupCorner.CornerRadius = UDim.new(0,8)
+	popupCorner.Parent = popup
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1,0,0,40)
+	titleLabel.Position = UDim2.new(0,0,0,0)
+	titleLabel.BackgroundTransparency = 0
+	titleLabel.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	titleLabel.Text = "Pesan Whisper dari "..senderName
+	titleLabel.TextColor3 = Color3.fromRGB(255,255,255)
+	titleLabel.TextTransparency = 0
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 20
+	titleLabel.TextScaled = true
+	titleLabel.Parent = popup
+
+	local msgLabel = Instance.new("TextLabel")
+	msgLabel.Size = UDim2.new(0.9,0,0,msgHeight)
+	msgLabel.Position = UDim2.new(0.05,0,0,50)
+	msgLabel.BackgroundColor3 = Color3.fromRGB(40,40,40)
+	msgLabel.TextColor3 = Color3.fromRGB(255,255,255)
+	msgLabel.TextTransparency = 0
+	msgLabel.Font = Enum.Font.Gotham
+	msgLabel.TextSize = fontSize
+	msgLabel.TextScaled = false
+	msgLabel.TextWrapped = true
+	msgLabel.Text = message
+	msgLabel.Parent = popup
+	local msgCorner = Instance.new("UICorner")
+	msgCorner.CornerRadius = UDim.new(1,0)
+	msgCorner.Parent = msgLabel
+
+	-- close button
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Text = "X"
+	closeBtn.Size = UDim2.new(0,36,0,36)
+	closeBtn.Position = UDim2.new(1,-40,0,4)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+	closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	closeBtn.TextTransparency = 0
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 20
+	closeBtn.TextScaled = true
+	closeBtn.Parent = popup
+	local closeCorner = Instance.new("UICorner")
+	closeCorner.CornerRadius = UDim.new(1,0)
+	closeCorner.Parent = closeBtn
+	activeCloseBtn = closeBtn
+
+	closeBtn.MouseButton1Click:Connect(function()
+		popup:Destroy()
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end)
+end)
+
+-- ===== ADD FRIEND POPUP (PENGIRIM) =====
+function createAddFriendPopup(targetPlayer)
+	if activePopupType and activePopupFrame then
+		activePopupFrame:Destroy()
+		if activeCloseBtn then activeCloseBtn:Destroy() end
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end
+
+	local popup = Instance.new("Frame")
+	popup.Size = UDim2.new(0,340,0,160)
+	popup.Position = UDim2.new(0.5,-170,0.5,-80)
+	popup.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	popup.BackgroundTransparency = 0.5
+	popup.ZIndex = 50
+	popup.Parent = ui.screenGui
+	activePopupType = "AddFriendPopup"
+	activePopupFrame = popup
+
+	local popupCorner = Instance.new("UICorner")
+	popupCorner.CornerRadius = UDim.new(0,8)
+	popupCorner.Parent = popup
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1,0,0,40)
+	titleLabel.Position = UDim2.new(0,0,0,0)
+	titleLabel.BackgroundTransparency = 0
+	titleLabel.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	titleLabel.Text = "Permintaan Pertemanan"
+	titleLabel.TextColor3 = Color3.fromRGB(255,255,255)
+	titleLabel.TextTransparency = 0
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 20
+	titleLabel.TextScaled = true
+	titleLabel.Parent = popup
+
+	local descLabel = Instance.new("TextLabel")
+	descLabel.Size = UDim2.new(1,-20,0,30)
+	descLabel.Position = UDim2.new(0,10,0,45)
+	descLabel.BackgroundTransparency = 1
+	descLabel.Text = "Mau mengirim permintaan pertemanan??"
+	descLabel.TextColor3 = Color3.fromRGB(255,255,255)
+	descLabel.TextTransparency = 0
+	descLabel.Font = Enum.Font.Gotham
+	descLabel.TextSize = 16
+	descLabel.TextScaled = true
+	descLabel.Parent = popup
+
+	local acceptBtn = Instance.new("TextButton")
+	acceptBtn.Text = "Konfirmasi"
+	acceptBtn.Size = UDim2.new(0.45,0,0,40)
+	acceptBtn.Position = UDim2.new(0.05,0,1,-45)
+	acceptBtn.BackgroundColor3 = Color3.fromRGB(0,150,0)
+	acceptBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	acceptBtn.TextTransparency = 0
+	acceptBtn.Font = Enum.Font.GothamBold
+	acceptBtn.TextSize = 16
+	acceptBtn.TextScaled = true
+	acceptBtn.Parent = popup
+	local acceptCorner = Instance.new("UICorner")
+	acceptCorner.CornerRadius = UDim.new(1,0)
+	acceptCorner.Parent = acceptBtn
+
+	local cancelBtn = Instance.new("TextButton")
+	cancelBtn.Text = "Batal"
+	cancelBtn.Size = UDim2.new(0.45,0,0,40)
+	cancelBtn.Position = UDim2.new(0.5,0,1,-45)
+	cancelBtn.BackgroundColor3 = Color3.fromRGB(150,0,0)
+	cancelBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	cancelBtn.TextTransparency = 0
+	cancelBtn.Font = Enum.Font.GothamBold
+	cancelBtn.TextSize = 16
+	cancelBtn.TextScaled = true
+	cancelBtn.Parent = popup
+	local cancelCorner = Instance.new("UICorner")
+	cancelCorner.CornerRadius = UDim.new(1,0)
+	cancelCorner.Parent = cancelBtn
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Text = "X"
+	closeBtn.Size = UDim2.new(0,36,0,36)
+	closeBtn.Position = UDim2.new(1,-40,0,4)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+	closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	closeBtn.TextTransparency = 0
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 20
+	closeBtn.TextScaled = true
+	closeBtn.Parent = popup
+	local closeCorner = Instance.new("UICorner")
+	closeCorner.CornerRadius = UDim.new(1,0)
+	closeCorner.Parent = closeBtn
+	activeCloseBtn = closeBtn
+
+	acceptBtn.MouseButton1Click:Connect(function()
+		FriendRequest:FireServer(targetPlayer)
+		playSound("rbxassetid://17208361335")
+		popup:Destroy()
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end)
+	cancelBtn.MouseButton1Click:Connect(function()
+		popup:Destroy()
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end)
+	closeBtn.MouseButton1Click:Connect(function()
+		popup:Destroy()
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end)
+end
+
+-- ===== Transfer popup (formerly Donate) =====
+function createTransferPopup(targetPlayer)
+	-- Closes radial and opens input popup for transfer amount
+	closeRadial()
+	if activePopupType and activePopupFrame then
+		activePopupFrame:Destroy()
+		if activeCloseBtn then activeCloseBtn:Destroy() end
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end
+
+	local popup = Instance.new("Frame")
+	popup.Size = UDim2.new(0,360,0,180)
+	popup.Position = UDim2.new(0.5,-180,0.5,-90)
+	popup.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	popup.BackgroundTransparency = 0.5
+	popup.ZIndex = 60
+	popup.Parent = ui.screenGui
+	activePopupType = "TransferPopup"
+	activePopupFrame = popup
+
+	local popupCorner = Instance.new("UICorner")
+	popupCorner.CornerRadius = UDim.new(0,8)
+	popupCorner.Parent = popup
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1,0,0,40)
+	titleLabel.Position = UDim2.new(0,0,0,0)
+	titleLabel.BackgroundTransparency = 0
+	titleLabel.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	titleLabel.Text = "Transfer Uang ke "..(targetPlayer and targetPlayer.Name or "")
+	titleLabel.TextColor3 = Color3.fromRGB(255,255,255)
+	titleLabel.TextTransparency = 0
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 18
+	titleLabel.TextScaled = true
+	titleLabel.Parent = popup
+
+	-- Show sender current money
+	local moneyVal = 0
+	local leaderstats = player:FindFirstChild("leaderstats")
+	if leaderstats then
+		local moneyObj = leaderstats:FindFirstChild("Money")
+		if moneyObj and moneyObj:IsA("IntValue") or moneyObj:IsA("NumberValue") then
+			moneyVal = moneyObj.Value
+		end
+	end
+
+	local infoLabel = Instance.new("TextLabel")
+	infoLabel.Size = UDim2.new(1,-20,0,25)
+	infoLabel.Position = UDim2.new(0,10,0,45)
+	infoLabel.BackgroundTransparency = 1
+	infoLabel.Text = "Saldo kamu: "..tostring(moneyVal)
+	infoLabel.TextColor3 = Color3.fromRGB(255,255,255)
+	infoLabel.Font = Enum.Font.Gotham
+	infoLabel.TextSize = 16
+	infoLabel.TextScaled = true
+	infoLabel.Parent = popup
+
+	local inputBox = Instance.new("TextBox")
+	inputBox.Size = UDim2.new(0.9,0,0,40)
+	inputBox.Position = UDim2.new(0.05,0,0,75)
+	inputBox.PlaceholderText = "Masukkan jumlah (angka saja)"
+	inputBox.Text = ""
+	inputBox.BackgroundColor3 = Color3.fromRGB(40,40,40)
+	inputBox.TextColor3 = Color3.fromRGB(255,255,255)
+	inputBox.Font = Enum.Font.Gotham
+	inputBox.TextSize = 16
+	inputBox.TextScaled = true
+	inputBox.ClearTextOnFocus = false
+	inputBox.Parent = popup
+	local inputCorner = Instance.new("UICorner")
+	inputCorner.CornerRadius = UDim.new(1,0)
+	inputCorner.Parent = inputBox
+
+	-- Quick buttons (25%, 50%, All)
+	local quickFrame = Instance.new("Frame")
+	quickFrame.Size = UDim2.new(0.9,0,0,30)
+	quickFrame.Position = UDim2.new(0.05,0,0,125)
+	quickFrame.BackgroundTransparency = 1
+	quickFrame.Parent = popup
+	local function makeQuickBtn(txt, percent)
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(0, (340-40)/3, 0, 28)
+		b.Position = UDim2.new(0, (percent==0.25 and 0) or (percent==0.5 and ((340-40)/3)+5) or (2*((340-40)/3)+10), 0, 0)
+		b.BackgroundColor3 = Color3.fromRGB(50,50,50)
+		b.Text = txt
+		b.Font = Enum.Font.Gotham
+		b.TextSize = 14
+		b.TextColor3 = Color3.fromRGB(255,255,255)
+		b.Parent = quickFrame
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0,6)
+		corner.Parent = b
+		b.MouseButton1Click:Connect(function()
+			local val = math.floor(moneyVal * percent)
+			if val < 1 then val = 1 end
+			inputBox.Text = tostring(val)
+		end)
+		return b
+	end
+	-- add quick buttons
+	makeQuickBtn("25%", 0.25)
+	makeQuickBtn("50%", 0.5)
+	makeQuickBtn("ALL", 1)
+
+	local sendBtn = Instance.new("TextButton")
+	sendBtn.Text = "Confirm Transfer"
+	sendBtn.Size = UDim2.new(0.45,0,0,36)
+	sendBtn.Position = UDim2.new(0.05,0,1,-46)
+	sendBtn.BackgroundColor3 = Color3.fromRGB(0,150,0)
+	sendBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	sendBtn.TextTransparency = 0
+	sendBtn.Font = Enum.Font.GothamBold
+	sendBtn.TextSize = 16
+	sendBtn.TextScaled = true
+	sendBtn.Parent = popup
+	local sendCorner = Instance.new("UICorner")
+	sendCorner.CornerRadius = UDim.new(1,0)
+	sendCorner.Parent = sendBtn
+
+	local cancelBtn = Instance.new("TextButton")
+	cancelBtn.Text = "Batal"
+	cancelBtn.Size = UDim2.new(0.45,0,0,36)
+	cancelBtn.Position = UDim2.new(0.5,0,1,-46)
+	cancelBtn.BackgroundColor3 = Color3.fromRGB(150,0,0)
+	cancelBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	cancelBtn.TextTransparency = 0
+	cancelBtn.Font = Enum.Font.GothamBold
+	cancelBtn.TextSize = 16
+	cancelBtn.TextScaled = true
+	cancelBtn.Parent = popup
+	local cancelCorner = Instance.new("UICorner")
+	cancelCorner.CornerRadius = UDim.new(1,0)
+	cancelCorner.Parent = cancelBtn
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Text = "X"
+	closeBtn.Size = UDim2.new(0,36,0,36)
+	closeBtn.Position = UDim2.new(1,-40,0,4)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+	closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	closeBtn.TextTransparency = 0
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 20
+	closeBtn.TextScaled = true
+	closeBtn.Parent = popup
+	local closeCorner = Instance.new("UICorner")
+	closeCorner.CornerRadius = UDim.new(1,0)
+	closeCorner.Parent = closeBtn
+	activeCloseBtn = closeBtn
+
+	sendBtn.MouseButton1Click:Connect(function()
+		local txt = inputBox.Text
+		local amt = tonumber(txt)
+		if not amt or amt <= 0 then
+			NotificationEvent:FireClient(player, "Masukkan jumlah valid.")
+			return
+		end
+		-- ensure integer
+		amt = math.floor(amt)
+		-- Basic local check (server will re-check)
+		local leaderstats = player:FindFirstChild("leaderstats")
+		local moneyObj = leaderstats and leaderstats:FindFirstChild("Money")
+		if not moneyObj then
+			NotificationEvent:FireClient(player, "Saldo tidak ditemukan.")
+			return
+		end
+		if moneyObj.Value < amt then
+			NotificationEvent:FireClient(player, "Saldo tidak cukup.")
+			return
+		end
+		-- Fire server event: send target player's UserId and amount
+		if targetPlayer and targetPlayer.UserId then
+			TransferMoneyEvent:FireServer(targetPlayer.UserId, amt)
+			playSound("rbxassetid://17208361335")
+			popup:Destroy()
+			if activeCloseBtn then activeCloseBtn:Destroy() end
+			activePopupType = nil
+			activePopupFrame = nil
+			activeCloseBtn = nil
+		end
+	end)
+
+	cancelBtn.MouseButton1Click:Connect(function()
+		popup:Destroy()
+		if activeCloseBtn then activeCloseBtn:Destroy() end
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end)
+	closeBtn.MouseButton1Click:Connect(function()
+		popup:Destroy()
+		activePopupType = nil
+		activePopupFrame = nil
+		activeCloseBtn = nil
+	end)
+end
+
+-- Connect radial buttons actions (Transfer uses createTransferPopup)
+for _, btn in pairs(buttons) do
+	btn.MouseButton1Click:Connect(function()
+		if not selectedPlayerUserId then return end
+		local targetPlayer = getPlayerByUserId(selectedPlayerUserId)
+		if not targetPlayer or targetPlayer == player then
+			NotificationEvent:FireClient(player, "Tidak bisa melakukan aksi ke diri sendiri!")
+			closeRadial()
+			return
+		end
+		if btn.Name == "TeleportBtn" then
+			TeleportRequest:FireServer(targetPlayer)
+			playSound("rbxassetid://17208361335")
+			closeRadial()
+		elseif btn.Name == "BringBtn" then
+			BringRequest:FireServer(targetPlayer)
+			playSound("rbxassetid://17208361335")
+			closeRadial()
+		elseif btn.Name == "CarryBtn" then
+			if carryStatus == "carrying" or carryStatus == "carried" then
+				DropCarryEvent:FireServer()
+				playSound("rbxassetid://17208361335")
+				closeRadial()
+			else
+				CarryRequest:FireServer(targetPlayer)
+				playSound("rbxassetid://17208361335")
+				closeRadial()
+			end
+		elseif btn.Name == "TransferBtn" then
+			-- Transfer flow
+			createTransferPopup(targetPlayer)
+			playSound("rbxassetid://17208361335")
+			-- radial closed inside createTransferPopup
+		elseif btn.Name == "WhisperBtn" then
+			createWhisperSendPopup(targetPlayer)
+			playSound("rbxassetid://17208361335")
+			-- keep radial open? we close radial in whisper? we keep popup on top and radial closed in createWhisper? previously radial stays open; to avoid input confusion, we'll close radial:
+			-- closeRadial()
+		elseif btn.Name == "FriendBtn" then
+			createAddFriendPopup(targetPlayer)
+			playSound("rbxassetid://17208361335")
+			closeRadial()
+		end
+	end)
+end
+
+-- Carry response popup (unchanged)
+CarryResponse.OnClientEvent:Connect(function(sender)
+	local senderObj = sender
+	if typeof(sender) == "number" then
+		senderObj = getPlayerByUserId(sender)
+	end
+	createRequestPopup(
+		"Carry Request",
+		senderObj,
+		function()
+			CarryResponse:FireServer(true, sender)
+			playSound("rbxassetid://17208361335")
+		end,
+		function()
+			CarryResponse:FireServer(false, sender)
+			playSound("rbxassetid://17208361335")
+		end
+	)
+end)
+
+TeleportResponse.OnClientEvent:Connect(function(sender)
+	createRequestPopup(
+		"Teleport Request",
+		sender,
+		function()
+			TeleportResponse:FireServer(true, sender)
+			playSound("rbxassetid://17208361335")
+		end,
+		function()
+			TeleportResponse:FireServer(false, sender)
+			playSound("rbxassetid://17208361335")
+		end
+	)
+end)
+
+if ReplicatedStorage:FindFirstChild("BringResponse") then
+	ReplicatedStorage.BringResponse.OnClientEvent:Connect(function(sender)
+		createRequestPopup(
+			"Bring Request",
+			sender,
+			function()
+				ReplicatedStorage:WaitForChild("BringResponse"):FireServer(true, sender)
+				playSound("rbxassetid://17208361335")
+			end,
+			function()
+				ReplicatedStorage:WaitForChild("BringResponse"):FireServer(false, sender)
+				playSound("rbxassetid://17208361335")
+			end
+		)
+	end)
+end
+
+FriendResponse.OnClientEvent:Connect(function(sender)
+	createRequestPopup(
+		"Permintaan Pertemanan",
+		sender,
+		function()
+			FriendResponse:FireServer(true, sender)
+			playSound("rbxassetid://17208361335")
+		end,
+		function()
+			FriendResponse:FireServer(false, sender)
+			playSound("rbxassetid://17208361335")
+		end
+	)
+end)
+
+-- Leaderboard toggle inputs
+local leaderboardOpen = true
+local function toggleLeaderboard()
+	ui.leaderboard.Visible = not ui.leaderboard.Visible
+end
+ui.closeBtn.MouseButton1Click:Connect(toggleLeaderboard)
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.Tab then toggleLeaderboard() end
+end)
+ui.smallToggleBtn.MouseButton1Click:Connect(function() ui.leaderboard.Visible = not ui.leaderboard.Visible end)
+
+-- Re-setup UI on character add (keeps UI persistent)
+local function onCharacterAdded()
+	task.wait(1)
+	ui = setupUI()
+	ui.leaderboard.Visible = true
+	for _, btn in pairs(buttons) do
+		btn.Active = true
+		btn.AutoButtonColor = true
+		btn.Visible = true
+	end
+	ui.CarryUI.Visible = false
+	ui.DropBtn.Visible = false
+end
+player.CharacterAdded:Connect(onCharacterAdded)
+
+-- Ensure UI exists on RenderStepped
+game:GetService("RunService").RenderStepped:Connect(function()
+	if not ui.leaderboard.Parent then
+		ui = setupUI()
+		ui.leaderboard.Visible = true
+		for _, btn in pairs(buttons) do
+			btn.Active = true
+			btn.AutoButtonColor = true
+			btn.Visible = true
+		end
+	end
+end)
